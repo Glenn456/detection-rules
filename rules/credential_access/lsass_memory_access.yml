@@ -1,0 +1,41 @@
+title: LSASS Process Memory Access
+id: 3d7b2a19-6e54-4c88-9f31-a72e5b0c8d16
+status: stable
+description: |
+  Detects processes opening a handle to LSASS with read access, which is how
+  credential dumping tools extract plaintext passwords, hashes and Kerberos
+  tickets from memory.
+
+  Tuning: legitimate security tooling touches LSASS constantly. Baseline your
+  EDR agent, antivirus and monitoring software, then exclude those specific
+  image paths rather than process names, since attackers rename binaries freely.
+author: Ongalo Glenn
+date: 2026/08/17
+references:
+  - https://attack.mitre.org/techniques/T1003/001/
+tags:
+  - attack.credential_access
+  - attack.t1003.001
+logsource:
+  category: process_access
+  product: windows
+detection:
+  selection:
+    TargetImage|endswith: '\lsass.exe'
+    GrantedAccess|contains:
+      - '0x1010'
+      - '0x1410'
+      - '0x1438'
+      - '0x143a'
+      - '0x1f0fff'
+  filter_known_good:
+    SourceImage|startswith:
+      - 'C:\Program Files\'
+      - 'C:\Program Files (x86)\'
+      - 'C:\Windows\System32\wbem\'
+  condition: selection and not filter_known_good
+falsepositives:
+  - EDR and antivirus agents. Exclude by full image path, never by process name.
+  - Windows Defender during scans.
+  - Performance monitoring and crash dump tooling.
+level: high

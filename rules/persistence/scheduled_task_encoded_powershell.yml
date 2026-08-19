@@ -1,0 +1,38 @@
+title: Scheduled Task Running Encoded PowerShell
+id: c91a4f36-2d85-4b07-8e6a-15fb3c7d902e
+status: stable
+description: |
+  Detects creation of a scheduled task whose action runs PowerShell with an
+  encoded command. This combines persistence with obfuscation: the task survives
+  reboots, and the encoding exists specifically to defeat casual log review.
+
+  Tuning: some deployment tooling uses encoded PowerShell. Baseline which
+  accounts create scheduled tasks. Creation by a standard user account should be
+  rare and is worth reviewing regardless of payload.
+author: Ongalo Glenn
+date: 2026/08/17
+references:
+  - https://attack.mitre.org/techniques/T1053/005/
+tags:
+  - attack.persistence
+  - attack.execution
+  - attack.t1053.005
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4698
+    TaskContent|contains:
+      - 'powershell'
+      - 'pwsh'
+  encoded:
+    TaskContent|contains:
+      - '-enc'
+      - '-EncodedCommand'
+      - 'FromBase64String'
+  condition: selection and encoded
+falsepositives:
+  - Configuration management tooling. Exclude the specific service account after
+    confirming with the owning team.
+level: high

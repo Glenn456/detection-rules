@@ -1,0 +1,47 @@
+title: Volume Shadow Copy Deletion
+id: 8f2e1c44-9b73-4a1e-b0d2-3c5a7e19f042
+status: stable
+description: |
+  Detects deletion of volume shadow copies, the standard precursor to ransomware
+  detonation. Attackers remove restore points so encrypted data cannot be
+  recovered without paying.
+
+  Tuning: there is effectively no legitimate reason for this on a production
+  server. Some backup software calls vssadmin during maintenance windows, so
+  baseline your backup agent for two weeks and exclude that specific parent
+  process and schedule. Anything outside that window is an incident.
+author: Ongalo Glenn
+date: 2026/08/17
+references:
+  - https://attack.mitre.org/techniques/T1490/
+tags:
+  - attack.impact
+  - attack.t1490
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_vssadmin:
+    Image|endswith: '\vssadmin.exe'
+    CommandLine|contains|all:
+      - 'delete'
+      - 'shadows'
+  selection_wmic:
+    Image|endswith: '\wmic.exe'
+    CommandLine|contains: 'shadowcopy delete'
+  selection_wbadmin:
+    Image|endswith: '\wbadmin.exe'
+    CommandLine|contains|all:
+      - 'delete'
+      - 'catalog'
+  selection_bcdedit:
+    Image|endswith: '\bcdedit.exe'
+    CommandLine|contains:
+      - 'recoveryenabled no'
+      - 'bootstatuspolicy ignoreallfailures'
+  condition: 1 of selection_*
+falsepositives:
+  - Backup software performing scheduled maintenance. Baseline the parent process
+    and its window, then exclude that specific combination.
+  - Disk imaging during a planned migration. Correlate against change records.
+level: critical
